@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>People & Skills Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body {
+      font-family: Arial;
+      background: #0b2b3c;
+      color: white;
+      padding: 20px;
+    }
+    .container {
+      display: flex;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+    .card {
+      background: #123d52;
+      padding: 20px;
+      border-radius: 12px;
+      min-width: 200px;
+      text-align: center;
+      font-size: 20px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+    }
+    canvas {
+      max-width: 450px;
+      margin-top: 30px;
+    }
+  </style>
+</head>
+<body>
+
+<h1>📊 People & Skills Advanced Dashboard</h1>
+
+<div class="container">
+  <div class="card">Total Employees<br><b id="total">0</b></div>
+  <div class="card">Cross Trained<br><b id="cross">0</b></div>
+  <div class="card">Non-Cross Trained<br><b id="noncross">0</b></div>
+</div>
+
+<canvas id="pieChart"></canvas>
+
+<script>
+const sheetURL = "https://docs.google.com/spreadsheets/d/1CAYS_CLip_km6GZxq_yUUiDL0vneEI1dsFV0pe6RNnY/gviz/tq?tqx=out:json";
+
+fetch(sheetURL)
+  .then(res => res.text())
+  .then(text => {
+    const json = JSON.parse(text.substring(47).slice(0, -2));
+    const cols = json.table.cols.map(c => c.label);
+    const rows = json.table.rows;
+
+    console.log("Columns:", cols);
+    console.log("Rows:", rows);
+
+    // Find column indexes by header name
+    const typeColIndex = cols.indexOf("Cross Trained");
+    const countColIndex = cols.indexOf("Count");
+
+    let cross = 0;
+    let noncross = 0;
+
+    rows.forEach(r => {
+      const type = r.c[typeColIndex]?.v;
+      const count = Number(r.c[countColIndex]?.v || 0);
+
+      if (type && type.toLowerCase().includes("cross trained") && !type.toLowerCase().includes("non")) {
+        cross += count;
+      } else if (type && type.toLowerCase().includes("non")) {
+        noncross += count;
+      }
+    });
+
+    const total = cross + noncross;
+
+    document.getElementById("cross").innerText = cross;
+    document.getElementById("noncross").innerText = noncross;
+    document.getElementById("total").innerText = total;
+
+    // Pie Chart
+    new Chart(document.getElementById("pieChart"), {
+      type: "pie",
+      data: {
+        labels: ["Cross Trained", "Non-Cross Trained"],
+        datasets: [{
+          data: [cross, noncross],
+          backgroundColor: ["#2ecc71", "#e74c3c"]
+        }]
+      }
+    });
+  })
+  .catch(err => console.error("Sheet Error:", err));
+</script>
+
+</body>
+</html>
